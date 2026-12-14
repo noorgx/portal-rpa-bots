@@ -1,0 +1,19 @@
+# Invoice Ninja client portal: log in and download all invoices as PDF (same job as flows/invoices.py).
+# Paste into an EMPTY desktop flow in Power Automate Desktop (Ctrl+V in the designer).
+# Selectors are inline CSS, so no UI element library is needed. Local test values: switch the password to
+# "Direct encrypted input" or a credential before using this against anything real.
+SET PortalUrl TO $'''http://localhost:8012/client/login'''
+SET PortalEmail TO $'''portal@acme.example.test'''
+SET PortalPassword TO $'''Portal-local-only1'''
+WebAutomation.LaunchChrome.LaunchChrome Url: PortalUrl WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: True WaitForPageToLoadTimeout: 60 Timeout: 60 BrowserInstance=> Browser
+WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainElement BrowserInstance: Browser Control: $'''#loginBtn''') FOR 60
+WebAutomation.PopulateTextField.PopulateTextField BrowserInstance: Browser Control: $'''#email''' Text: PortalEmail EmulateTyping: False UnfocusAfterPopulate: True Mode: WebAutomation.PopulateTextMode.Replace
+WebAutomation.PopulateTextField.PopulateTextField BrowserInstance: Browser Control: $'''#password''' Text: PortalPassword EmulateTyping: False UnfocusAfterPopulate: True Mode: WebAutomation.PopulateTextMode.Replace
+WebAutomation.Click.Click BrowserInstance: Browser Control: $'''#loginBtn''' WaitForPageToLoadTimeout: 60
+# Invoice list: select all rows, Download opens a "View Invoice" page, its Download sends the files.
+WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainElement BrowserInstance: Browser Control: $'''table > tbody > tr''') FOR 60
+WebAutomation.Click.Click BrowserInstance: Browser Control: $'''table > thead input[type="checkbox"]''' WaitForPageToLoadTimeout: 60
+WebAutomation.Click.Click BrowserInstance: Browser Control: $'''button:contains("Download")''' WaitForPageToLoadTimeout: 60
+WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainElement BrowserInstance: Browser Control: $'''button:contains("Download")''') FOR 60
+WebAutomation.Click.Click BrowserInstance: Browser Control: $'''button:contains("Download")''' WaitForPageToLoadTimeout: 60
+WebAutomation.CloseWebBrowser BrowserInstance: Browser

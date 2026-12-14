@@ -1,0 +1,109 @@
+# Two portals the bots work on through the UI only, plus the bots' audit database, Prefect and the bot worker.
+name: rpa
+services:
+  # ---- Invoice Ninja 5 (client portal: download invoices) ----
+  ninja-app:
+    image: invoiceninja/invoiceninja-debian:5.14.1
+    restart: unless-stopped
+    environment: &ninja
+      APP_URL: http://ninja.test:8012
+      APP_KEY: ${NINJA_APP_KEY:?run scripts/init-env.sh}
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      REQUIRE_HTTPS: 'false'
+      PDF_GENERATOR: snappdf
+      TRUSTED_PROXIES: '*'
+      CACHE_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+      REDIS_HOST: ninja-redis
+      FILESYSTEM_DISK: debian_docker
+      DB_HOST: ninja-db
+      DB_PORT: '3306'
+      DB_DATABASE: ninja
+      DB_USERNAME: ninja
+      DB_PASSWORD: ninja-local-only
+      DB_CONNECTION: mysql
+      IN_USER_EMAIL: ${NINJA_ADMIN_EMAIL:-admin@ninja.test}
+      IN_PASSWORD: ${NINJA_ADMIN_PASSWORD:-Ninja-local-only1}
+      IS_DOCKER: 'true'
+      SCOUT_DRIVER: 'null'
+      MAIL_MAILER: log
+    volumes: [ninja_public:/var/www/html/public, ninja_storage:/var/www/html/storage]
+    depends_on:
+      ninja-db: { condition: service_healthy }
+      ninja-redis: { condition: service_healthy }
+  ninja-web:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    ports: ['8012:8012']
+    volumes: ['./infra/nginx:/etc/nginx/conf.d:ro', 'ninja_public:/var/www/html/public:ro', 'ninja_storage:/var/www/html/storage:ro']
+    networks: { default: { aliases: [ninja.test] } }
+    depends_on: { ninja-app: { condition: service_healthy } }
+  ninja-db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment: { MYSQL_DATABASE: ninja, MYSQL_USER: ninja, MYSQL_PASSWORD: ninja-local-only, MYSQL_ROOT_PASSWORD: ninja-root-local-only }
+    volumes: [ninja_mysql:/var/lib/mysql]
+    healthcheck: { test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uninja', '-pninja-local-only'], interval: 5s, retries: 30 }
+  ninja-redis:
+    image: redis:8.6.10-alpine
+    restart: unless-stopped
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, retries: 10 }
+
+  # ---- EspoCRM 9 (update records, submit case forms) ----
+  espo:
+    image: espocrm/espocrm:9.3.12-apache
+    restart: unless-stopped
+    ports: ['8013:80']
+    environment:
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: espo-db
+      ESPOCRM_DATABASE_USER: espo
+      ESPOCRM_DATABASE_PASSWORD: espo-local-only
+      ESPOCRM_ADMIN_USERNAME: admin
+      ESPOCRM_ADMIN_PASSWORD: ${ESPO_ADMIN_PASSWORD:-Espo-local-only1}
+      ESPOCRM_SITE_URL: http://espo.test
+    networks: { default: { aliases: [espo.test] } }
+    volumes: [espo_data:/var/www/html]
+    depends_on: { espo-db: { condition: service_healthy } }
+  espo-db:
+    image: mariadb:11.4.14
+    restart: unless-stopped
+    environment: { MARIADB_DATABASE: espocrm, MARIADB_USER: espo, MARIADB_PASSWORD: espo-local-only, MARIADB_ROOT_PASSWORD: espo-root-local-only }
+    volumes: [espo_mysql:/var/lib/mysql]
+    healthcheck: { test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized'], interval: 5s, retries: 30 }
+
+  # ---- the bots' side ----
+  audit-db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: rpa, POSTGRES_PASSWORD: rpa-local-only, POSTGRES_DB: rpa }
+    volumes: [audit_pg:/var/lib/postgresql/data, './infra/audit.sql:/docker-entrypoint-initdb.d/01-audit.sql:ro']
+    ports: ['5433:5432']
+    healthcheck: { test: ['CMD', 'pg_isready', '-U', 'rpa'], interval: 3s, retries: 30 }
+  prefect:
+    image: prefecthq/prefect:3.9.8-python3.12
+    restart: unless-stopped
+    command: ['prefect', 'server', 'start', '--host', '0.0.0.0']
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://rpa:rpa-local-only@audit-db:5432/prefect
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    ports: ['4200:4200']
+    depends_on: { audit-db: { condition: service_healthy } }
+    healthcheck: { test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://localhost:4200/api/health")'], interval: 5s, retries: 30 }
+  bots:
+    profiles: [bots]
+    build: .
+    environment:
+      PREFECT_API_URL: http://prefect:4200/api
+      AUDIT_DSN: postgresql://rpa:rpa-local-only@audit-db:5432/rpa
+      NINJA_URL: http://ninja.test:8012
+      ESPO_URL: http://espo.test
+      ESPO_ADMIN_PASSWORD: ${ESPO_ADMIN_PASSWORD:-Espo-local-only1}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: ['./artifacts:/app/artifacts', './data:/app/data']
+    depends_on:
+      prefect: { condition: service_healthy }
+
+volumes: { ninja_public: {}, ninja_storage: {}, ninja_mysql: {}, espo_data: {}, espo_mysql: {}, audit_pg: {} }

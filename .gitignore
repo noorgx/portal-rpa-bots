@@ -1,0 +1,7 @@
+.env
+__pycache__/
+.venv/
+artifacts/
+*.log
+.pytest_cache/
+data/expected_invoices.json

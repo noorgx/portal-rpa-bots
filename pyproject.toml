@@ -1,0 +1,25 @@
+[project]
+name = "portal-rpa-bots"
+version = "1.0.0"
+description = "RPA bots for web portals without an API: Playwright + Prefect, audit log, AI vision fallback"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright==1.66.0",
+    "prefect==3.9.8",
+    "psycopg[binary]==3.3.10",
+    "anthropic==2.20.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.14"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["portal: needs the docker compose portals", "live_ai: calls the Claude API (billed)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
