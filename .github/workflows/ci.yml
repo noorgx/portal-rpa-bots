@@ -35,6 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: Free runner disk (portal images + Playwright base need about 8 GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Start portals, audit DB, Prefect
         run: |
           scripts/init-env.sh
@@ -44,7 +46,10 @@ jobs:
       - name: Seed portals (through their APIs)
         run: uv run --with requests python scripts/seed_portals.py
       - name: Build the bot image
-        run: docker compose --profile bots build bots
+        run: |
+          df -h /
+          docker compose --profile bots build --progress plain bots > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          tail -3 build.log
       - name: Flows twice (idempotency asserted from the audit DB)
         run: scripts/e2e.sh
       - name: Page drift on the live portal (vision fallback)
