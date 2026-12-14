@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
+# The bot container runs as uid 10001; on Linux hosts the bind-mounted artifacts folder must be writable for it.
+mkdir -p artifacts && chmod a+rwx artifacts 2>/dev/null || true
 q() { docker compose exec -T audit-db psql -U rpa -d rpa -tAc "$1"; }
 run() { docker compose --profile bots run --rm -T bots python -m "flows.$1" > /dev/null; }
 check() {  # flow, key in stats, expected on run 1

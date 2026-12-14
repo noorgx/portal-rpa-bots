@@ -40,6 +40,7 @@ jobs:
       - name: Start portals, audit DB, Prefect
         run: |
           scripts/init-env.sh
+          mkdir -p artifacts && chmod a+rwx artifacts   # bot container user (uid 10001) writes screenshots here
           docker compose up -d --wait --wait-timeout 600 ninja-web audit-db prefect espo-db
           docker compose up -d espo
           scripts/wait-ready.sh
