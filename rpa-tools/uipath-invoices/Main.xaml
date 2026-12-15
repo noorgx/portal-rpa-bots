@@ -1,0 +1,49 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:s="clr-namespace:System;assembly=mscorlib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_PortalUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_Email" Type="InArgument(x:String)" />
+    <x:Property Name="in_Password" Type="InArgument(x:String)" />
+  </x:Members>
+  <!-- Invoice Ninja client portal: log in, select all invoices, Download opens a View Invoice page, its Download sends the files.
+       Classic browser activities with web selectors; pass the password from Orchestrator assets, never in the workflow. -->
+  <Sequence DisplayName="Download portal invoices">
+    <ui:OpenBrowser BrowserType="Chrome" CommunicationMethod="Native" DisplayName="Open portal" Hidden="False" Url="[in_PortalUrl]">
+      <ui:OpenBrowser.Body>
+        <ActivityAction x:TypeArguments="x:Object">
+          <ActivityAction.Argument>
+            <DelegateInArgument x:TypeArguments="x:Object" Name="ContextTarget" />
+          </ActivityAction.Argument>
+          <Sequence DisplayName="Portal steps">
+        <ui:WaitUiElementAppear DisplayName="Wait for login form">
+          <ui:WaitUiElementAppear.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl id=&apos;loginBtn&apos; tag=&apos;BUTTON&apos; /&gt;" /></ui:WaitUiElementAppear.Target>
+        </ui:WaitUiElementAppear>
+        <ui:TypeInto DisplayName="Type email" EmptyField="True" Text="[in_Email]">
+          <ui:TypeInto.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl id=&apos;email&apos; tag=&apos;INPUT&apos; /&gt;" /></ui:TypeInto.Target>
+        </ui:TypeInto>
+        <ui:TypeInto DisplayName="Type password" EmptyField="True" Text="[in_Password]">
+          <ui:TypeInto.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl id=&apos;password&apos; tag=&apos;INPUT&apos; /&gt;" /></ui:TypeInto.Target>
+        </ui:TypeInto>
+        <ui:Click DisplayName="Log in" ClickType="CLICK_SINGLE" MouseButton="BTN_LEFT">
+          <ui:Click.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl id=&apos;loginBtn&apos; tag=&apos;BUTTON&apos; /&gt;" /></ui:Click.Target>
+        </ui:Click>
+        <ui:WaitUiElementAppear DisplayName="Wait for invoice table">
+          <ui:WaitUiElementAppear.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl tag=&apos;TABLE&apos; /&gt;" /></ui:WaitUiElementAppear.Target>
+        </ui:WaitUiElementAppear>
+        <ui:Click DisplayName="Select all invoices" ClickType="CLICK_SINGLE" MouseButton="BTN_LEFT">
+          <ui:Click.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl tag=&apos;INPUT&apos; type=&apos;checkbox&apos; idx=&apos;1&apos; /&gt;" /></ui:Click.Target>
+        </ui:Click>
+        <ui:Click DisplayName="Download (opens View Invoice)" ClickType="CLICK_SINGLE" MouseButton="BTN_LEFT">
+          <ui:Click.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl tag=&apos;BUTTON&apos; aaname=&apos;Download&apos; /&gt;" /></ui:Click.Target>
+        </ui:Click>
+        <ui:WaitUiElementAppear DisplayName="Wait for View Invoice">
+          <ui:WaitUiElementAppear.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl tag=&apos;BUTTON&apos; aaname=&apos;Download&apos; /&gt;" /></ui:WaitUiElementAppear.Target>
+        </ui:WaitUiElementAppear>
+        <ui:Click DisplayName="Download files" ClickType="CLICK_SINGLE" MouseButton="BTN_LEFT">
+          <ui:Click.Target><ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Selector="&lt;webctrl tag=&apos;BUTTON&apos; aaname=&apos;Download&apos; /&gt;" /></ui:Click.Target>
+        </ui:Click>
+          </Sequence>
+        </ActivityAction>
+      </ui:OpenBrowser.Body>
+    </ui:OpenBrowser>
+  </Sequence>
+</Activity>
