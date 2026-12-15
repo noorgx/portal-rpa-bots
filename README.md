@@ -36,6 +36,16 @@ Real failures the audit trail caught during development, each fixed from one scr
 the portal's list "Download" opens a second page instead of a file; the CRM phone widget adds its own `+1`;
 7-digit test numbers fail the CRM's phone validation.
 
+## Screenshots
+Local stack after `scripts/e2e.sh` (every flow twice).
+
+| | |
+|---|---|
+| ![Runs](docs/screenshots/01-prefect-runs.png) **Prefect:** each flow run twice, all completed | ![Run](docs/screenshots/02-prefect-run-invoices.png) **Invoices run 1:** 6 downloaded, 0 skipped, 0 failed |
+| ![Portal](docs/screenshots/03-invoice-ninja-portal.png) **Invoice Ninja client portal** the bot works through (6 invoices) | ![Contacts](docs/screenshots/04-crm-contacts.png) **EspoCRM after `crm_update`:** the 10 contacts in the CSV have new numbers, the others are untouched |
+| ![Contact](docs/screenshots/05-crm-contact-updated.png) **One updated contact:** phone and description written by the bot | ![Steps](docs/screenshots/06-bot-steps-invoices.png) **The bot's own step screenshots**, one per audited step |
+| ![Drift](docs/screenshots/07-bot-steps-drift.png) **Page drift test:** selectors miss, step 004 is the fallback click (test stub standing in for the vision model, as in CI) | |
+
 ## AI vision fallback ([ADR 3](docs/adr/0003-ai-vision-fallback.md))
 
 - Each target has ordered selectors and a plain description, for example "the blue Login button under the password field".
