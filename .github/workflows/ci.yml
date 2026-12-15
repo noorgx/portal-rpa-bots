@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    # Runner, retries, rejection, vision fallback plumbing, Claude request shape: local HTML and a fake client.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check bots flows tests scripts
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest -m "not portal" -q
+      - name: RPA tool files parse (UiPath XAML, project.json)
+        run: |
+          python3 -c "import xml.dom.minidom; xml.dom.minidom.parse('rpa-tools/uipath-invoices/Main.xaml')"
+          python3 -c "import json; json.load(open('rpa-tools/uipath-invoices/project.json'))"
+
+  portal-e2e:
+    # Real Invoice Ninja and EspoCRM, every flow twice, then the page-drift test.
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Free runner disk (portal images + Playwright base need about 8 GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Start portals, audit DB, Prefect
+        run: |
+          scripts/init-env.sh
+          mkdir -p artifacts && chmod a+rwx artifacts   # bot container user (uid 10001) writes screenshots here
+          docker compose up -d --wait --wait-timeout 600 ninja-web audit-db prefect espo-db
+          docker compose up -d espo
+          scripts/wait-ready.sh
+      - name: Seed portals (through their APIs)
+        run: uv run --with requests python scripts/seed_portals.py
+      - name: Build the bot image
+        run: |
+          df -h /
+          docker compose --profile bots build --progress plain bots > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          tail -3 build.log
+      - name: Flows twice (idempotency asserted from the audit DB)
+        run: scripts/e2e.sh
+      - name: Page drift on the live portal (vision fallback)
+        run: docker compose --profile bots run --rm -T bots python -m pytest -m portal -q -p no:cacheprovider
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bot-artifacts
+          path: artifacts
+          retention-days: 7
+      - name: Portal logs on failure
+        if: failure()
+        run: docker compose logs --tail 60 ninja-app espo
