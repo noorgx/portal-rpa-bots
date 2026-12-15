@@ -1,0 +1,37 @@
+[
+ {
+  "ref": "PORTAL-1000",
+  "subject": "Invoice total looks wrong",
+  "priority": "High",
+  "account": "",
+  "description": "Invoice shows 12 items, we received 10."
+ },
+ {
+  "ref": "PORTAL-1001",
+  "subject": "Change delivery address",
+  "priority": "Normal",
+  "account": "",
+  "description": "Please deliver to dock 4 from next month."
+ },
+ {
+  "ref": "PORTAL-1002",
+  "subject": "Request W-9 form",
+  "priority": "Low",
+  "account": "",
+  "description": "Accounting needs your W-9 for the new year."
+ },
+ {
+  "ref": "PORTAL-1003",
+  "subject": "Damaged shipment",
+  "priority": "Urgent",
+  "account": "",
+  "description": "Two boxes arrived crushed, photos on file."
+ },
+ {
+  "ref": "PORTAL-1004",
+  "subject": "Add a second contact",
+  "priority": "Normal",
+  "account": "",
+  "description": "Please add finance@ as invoice recipient."
+ }
+]
