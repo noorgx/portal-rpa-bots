@@ -1,0 +1,7 @@
+01-prefect-runs.png: "Prefect: each flow run twice, all completed"
+02-prefect-run-invoices.png: "Invoices run 1: 6 downloaded, 0 skipped, 0 failed"
+03-invoice-ninja-portal.png: "Invoice Ninja client portal the bot works through (6 invoices)"
+04-crm-contacts.png: "EspoCRM after crm_update: the 10 contacts in the CSV have new numbers, the others are untouched"
+05-crm-contact-updated.png: "One updated contact: phone and description written by the bot"
+06-bot-steps-invoices.png: "The bot's own step screenshots, one per audited step"
+07-bot-steps-drift.png: "Page drift test: selectors miss, step 004 is the fallback click (test stub standing in for the vision model, as in CI)"
